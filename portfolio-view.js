@@ -205,7 +205,7 @@
       const secondary = primary?.categories?.[selectedSecondary];
       const mode = selectedMode || defaults.mode;
       const works = publicWorks(secondary);
-      primaryNav.hidden = !primaries.length;
+      primaryNav.hidden = primaries.length < 2;
       secondaryNav.hidden = !secondaries.length;
       controls.hidden = !works.length;
       modeButton.textContent = mode === 'slide' ? '격자로 보기' : '슬라이드로 보기';
