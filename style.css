@@ -350,7 +350,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-vis
   margin: clamp(14px, 1.8vw, 28px) auto 0;
   padding: clamp(16px, 2.3vw, 36px) 10px;
   border-radius: clamp(16px, 2.4vw, 34px);
-  background: var(--pink);
+  border: 2px solid var(--pink);
+  background: var(--paper);
   color: var(--deep);
   font-family: var(--font-display);
   text-align: center;
