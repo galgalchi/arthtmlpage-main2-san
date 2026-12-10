@@ -37,6 +37,18 @@
     menu.querySelector('summary').focus();
   });
 
+  const bookingDate = window.SAN_SETTINGS?.earliestBookingDate;
+  if (typeof bookingDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(bookingDate)) {
+    const date = new Date(bookingDate + 'T00:00:00Z');
+    if (Number.isFinite(date.getTime()) && dateKey(date) === bookingDate) {
+      const weekday = new Intl.DateTimeFormat('ko-KR', {timeZone: 'UTC', weekday: 'short'}).format(date);
+      const label = (date.getUTCMonth() + 1) + '월 ' + date.getUTCDate() + '일 (' + weekday + ')';
+      const time = create('time', label);
+      time.dateTime = bookingDate;
+      $('earliestBookingDate').replaceChildren(time);
+    }
+  }
+
   function updateCalendar() {
     today = seoulToday();
     const month = dateKey(shownMonth).slice(0, 7);

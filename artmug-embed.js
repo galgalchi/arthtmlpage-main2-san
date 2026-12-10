@@ -126,7 +126,7 @@
     }
   });
   document.addEventListener('keydown',event=>{if(event.key === 'Escape')closeOverlay();});
-  window.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('scroll',schedule,{capture:true,passive:true});
   window.addEventListener('resize',schedule,{passive:true});
   frame.addEventListener('load',schedule);
   new ResizeObserver(schedule).observe(frame);

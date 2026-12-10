@@ -51,6 +51,11 @@
         fullHeight = event.data.fullHeight === true;
         window.artmugViewport = event.data;
         const {top, visibleHeight} = event.data;
+        if (Number.isFinite(visibleHeight) && visibleHeight > 0) {
+          const menuStyle = document.getElementById('sectionMenu').style;
+          menuStyle.setProperty('--menu-viewport-top', Math.max(0, top) + 'px');
+          menuStyle.setProperty('--menu-viewport-height', visibleHeight + 'px');
+        }
         if (fullHeight && Number.isFinite(visibleHeight) && visibleHeight > 0) {
           document.documentElement.style.setProperty('--dialog-center', Math.round(top + visibleHeight / 2) + 'px');
           document.documentElement.style.setProperty('--dialog-available', Math.max(100, visibleHeight - 30) + 'px');
