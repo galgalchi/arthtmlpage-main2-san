@@ -14,7 +14,7 @@
     return node;
   };
   const labels = {closed: '마감', holiday: '휴일', available: '작업가능', deadline: '마감임박', unconfirmed: '문의'};
-  const money = price => Number.isFinite(price) ? price.toLocaleString('ko-KR') + '원' : '별도 견적';
+  const money = price => price.toLocaleString('ko-KR') + '원';
   const dateFormatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
   });
@@ -24,7 +24,7 @@
   let today = seoulToday();
   let shownMonth = monthStart(today);
   let calendar;
-  let estimate = window.SAN_PAGE_DATA.estimate;
+  let estimate = [];
   let reviews = [];
   let activeReview = 0;
   let reviewTimer;
@@ -160,10 +160,13 @@
   function updateTotal() {
     const priced = selectedEstimate().filter(item => Number.isFinite(item.price));
     const total = priced.reduce((sum, item) => sum + item.price, 0);
-    $('estimateTotal').textContent = priced.length ? '금액 표시 항목 합계 ' + money(total) : '최종 금액은 문의 후 확정됩니다.';
+    $('estimateTotal').textContent = priced.length ? '예상 합계 ' + money(total) : '최종 금액은 문의 후 확정됩니다.';
   }
 
-  function showEstimate() {
+  connectArtmugPrices($('estimateOptions'), groups => {
+    estimate = groups.flatMap(([category, items]) =>
+      items.map(([name, price]) => ({name: category + ' / ' + name, price}))
+    );
     $('estimateOptions').replaceChildren(...estimate.map((item, index) => {
       const label = create('label', undefined, 'estimate-option');
       const input = create('input');
@@ -173,7 +176,7 @@
       return label;
     }));
     updateTotal();
-  }
+  });
   $('estimateOptions').addEventListener('change', updateTotal);
   $('writeInquiry').addEventListener('click', () => $('inquiryEditor').showModal());
 
@@ -294,10 +297,7 @@
       repaintReviews = undefined;
       renderReviews();
     }
-    if (Array.isArray(data.estimate)) {
-      estimate = data.estimate;
-      showEstimate();
-    }
+  
   }
   // 일정과 포트폴리오의 콘솔 데이터는 연결 이후 이 경로로 갱신할 수 있습니다.
   window.SanPage = Object.freeze({update});

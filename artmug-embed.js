@@ -34,6 +34,40 @@
   function post(type, data = {}) {
     frame.contentWindow?.postMessage({channel, type, ...data}, origin);
   }
+  // 읽기 전용. PC는 커스텀 선택 상자, 모바일은 기본 select를 사용합니다.
+  function readPriceOptions() {
+    const groups = new Map();
+    const seen = new Set();
+    function add(value) {
+      const parts = /^(\d+)::(.+)::(-?\d+)::\d+$/.exec(value);
+      if (!parts || seen.has(parts[1])) return;
+      const split = parts[2].indexOf(' / ');
+      if (split < 1) return;
+      const category = parts[2].slice(0,split).trim();
+      const name = parts[2].slice(split+3).trim();
+      const amount = Number(parts[3]);
+      if (!category || !name || !Number.isSafeInteger(amount)) return;
+      seen.add(parts[1]);
+      if (!groups.has(category)) groups.set(category,[]);
+      groups.get(category).push([name, amount]);
+    }
+    for (const option of document.querySelectorAll('#select_option select.opSelect option, #goodsOrder select.opSelect option')) {
+      add(option.value);
+    }
+    for (const script of document.querySelectorAll('#goodsOrder #optionDiv script')) {
+      // addItem의 두 번째 인수만 읽고 페이지의 스크립트는 실행하지 않습니다.
+      for (const match of script.textContent.matchAll(/\.addItem\([^\r\n]*?,\s*(['"])(\d+::[^\r\n]*?::-?\d+::\d+)\1\s*\)/g)) {
+        add(match[2].replace(/\\(['"\\])/g,'$1'));
+      }
+    }
+    return Array.from(groups);
+  }
+  function sendPrices() {
+    if (document.readyState === 'loading') return;
+    post('price-options', {groups:readPriceOptions()});
+  }
+  document.addEventListener('DOMContentLoaded',sendPrices,{once:true});
+  frame.addEventListener('load',sendPrices);
   function report() {
     scheduled = false;
     if (!fullHeight) {
@@ -94,6 +128,7 @@
   }
   window.addEventListener('message',event=>{
     if(event.source !== frame.contentWindow || event.origin !== origin || event.data?.channel !== channel) return;
+    if(event.data.type === 'request-prices') sendPrices();
     if(event.data.type === 'ready') schedule();
     if (fullHeight && event.data.type === 'content-height') {
       const {height} = event.data;
@@ -130,6 +165,7 @@
   window.addEventListener('resize',schedule,{passive:true});
   frame.addEventListener('load',schedule);
   new ResizeObserver(schedule).observe(frame);
+  sendPrices();
   frame.scrolling = fullHeight ? 'no' : 'auto';
   schedule();
 })();

@@ -25,14 +25,5 @@ window.SAN_PAGE_DATA = {
       }
     }
   },
-  estimate: [
-    {name: '일반포스터', price: null},
-    {name: 'RT포스터', price: null},
-    {name: '스케줄표', price: null},
-    {name: 'PPT', price: null},
-    {name: '방송화면', price: null},
-    {name: '로고', price: null},
-    {name: '포트폴리오 비공개', price: 30000}
-  ],
   reviews: []
 };
