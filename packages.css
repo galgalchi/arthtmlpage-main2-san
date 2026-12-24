@@ -104,7 +104,7 @@
 .pkg-bill li { display: grid; grid-template-columns: 2.25em 1fr; counter-increment: item; padding: .12em 0; }
 .pkg-bill li::before { content: counter(item); text-align: center; padding-right: .65em; font-variant-numeric: tabular-nums; }
 .pkg-total { display: flex; align-items: center; justify-content: space-between; margin-top: 1.4em; font-size: 1.14em; font-weight: 300; }
-.pkg-total strong { color: var(--accent); font-size: 1.1em; }
+.pkg-total strong { font-weight: 800; color: var(--accent); font-size: 1.1em; }
 .pkg-note { width: fit-content; max-width: 100%; margin: 1.8em auto 1em; padding: .32em 1.15em; background: var(--accent); color: white; font-size: max(11px,.82em); text-align: center; font-weight: 600; }
 .pkg-0 .pkg-note { background: var(--lilac); color: var(--ink); }
 .pkg-dock { margin: 20px auto; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
