@@ -16,6 +16,98 @@
   const origin = frameURL.origin;
   const fullHeight = frameURL.searchParams.get('embed') === 'full';
   const channel = 'artmug-embed-v1';
+  const query = new URLSearchParams(location.search);
+  const themeTarget = ['https://artmug.kr','https://www.artmug.kr','https://m.artmug.kr'].includes(location.origin)
+    && query.get('channel')==='view'
+    && frameURL.origin===siteBase.origin
+    && frameURL.pathname.replace(/index\.html$/,'')===siteBase.pathname;
+  const mobilePage=themeTarget && (location.pathname.startsWith('/m/') || location.hostname==='m.artmug.kr');
+  let themeVersion=0;
+  async function receiveTheme(value){
+    const version=++themeVersion;
+    try {
+      const {applyTheme,themeForDevice}=await import(new URL('theme-engine.js?v=2',siteBase).href);
+      value=themeForDevice(value,location);
+      if(version!==themeVersion || (!mobilePage && !frame.isConnected) || !applyTheme(value,'artmug')) return;
+      // The native logo has an orange matte. Keep the original image, alt text and link.
+      // These rules share the theme's lifetime and disappear together on OFF/reset.
+      const style=document.getElementById('artmug-commission-theme');
+      const {accent,end,angle,gradient,onAccent,line,surface,ink,muted}=value.settings;
+      if(![accent,end,onAccent,line,surface,ink,muted].every(c=>typeof c==='string' && /^#[0-9a-f]{6}$/i.test(c)) || !Number.isInteger(angle))return;
+      const paint=gradient?'linear-gradient('+angle+'deg,'+accent+','+end+')':accent;
+      style.textContent+=`
+        #topUtil,body.sub #top_menu{isolation:isolate}
+        #topUtil #logo img,body.sub #top_menu>div>ul>a>img{
+          filter:grayscale(1) brightness(.68) contrast(3.1)!important;
+          mix-blend-mode:screen!important
+        }
+        #topUtil #topbtn1,#topUtil #topbtn2{background:rgba(0,0,0,.14)!important;color:${onAccent}!important}
+        #topUtil #topbtn2{background:rgba(0,0,0,.07)!important}
+        #topUtil :is(#topbtn1,#topbtn2):hover{background:rgba(0,0,0,.24)!important}
+        #wrapBody #goods_head{background:transparent!important}
+        #goodsOrder .head,#goodsInfo .head{background:${paint}!important;color:${onAccent}!important}
+        #goodsOrder .btn_qna{box-shadow:inset 0 0 0 1.5px currentColor}
+        #goodsOrder .btn_qna,#goodsOrder .btn_order{border-radius:12px}
+        #goodsOrder .btn_qna:hover,#goodsOrder .btn_order:hover{filter:brightness(.94)}
+
+        /* The mobile header has its own solid layer and three orange-backed icons. */
+        body.sub #top_menu>div{background:transparent!important}
+        body.sub #header .badge_top{background:${surface}!important;color:${accent}!important}
+        body.sub #goodsName .left,body.sub #goodsDetail .copyr,body.sub #goodsOpQty .vat_guide{color:${muted}!important}
+        body.sub #writerInfo #wrInfo_detail .orange b,body.sub #goodsOpQty .tPrice span{color:${accent}!important}
+        body.sub #writerInfo #receive_Y:has(>img[src$="/icon_receive_y.png"]){
+          isolation:isolate;background:${paint}!important;border-radius:6px;overflow:hidden
+        }
+        body.sub #writerInfo #receive_Y>img[src$="/icon_receive_y.png"]{
+          display:block;filter:grayscale(1) brightness(.68) contrast(3.1) invert(1)!important;mix-blend-mode:screen!important
+        }
+        body.sub #select_option .folder_open,body.sub #goodsMoreInfo .folder_link,
+        body.sub #goodsOpQty .add_price dl:nth-child(2),body.sub #writerInfo .bill_mark{
+          background-color:color-mix(in srgb,${accent} 8%,${surface})!important;
+          color:${accent}!important;border-color:${line}!important
+        }
+        body.sub #goodsMoreInfo .folder_link :is(a,span,em){color:${accent}!important}
+        body.sub #goodsOpQty :is(select,input,.add_price),body.sub #goodsDetail .btn_open{
+          background-color:${surface}!important;border-color:${line}!important;color:${ink}!important
+        }
+        body.sub #goodsOpQty .goodsOpListDiv,body.sub #goodsInfo ol{border-color:${line}!important}
+        body.sub #goodsOpQty .goodsOpListDiv div,body.sub #goodsInfo dl{color:${ink}!important}
+        body.sub #goodsOpQty :is(.btn1,.btn2,.add_price,select),body.sub #goodsDetail .btn_open_btn{
+          border-radius:10px;overflow:hidden
+        }
+        body.sub #goodsDetail .btn_open_btn{
+          background:${paint}!important;color:${onAccent}!important;border-color:${accent}!important
+        }
+        body.sub #goodsOpQty :is(.btn1,.btn2):active,body.sub #goodsMoreInfo .folder_link:active{filter:brightness(.94)}
+        body.sub :is(#goodsName,#writerInfo,#select_option){
+          margin:10px 2.5%;border-radius:14px;box-shadow:0 0 0 1px ${line}
+        }
+        body.sub #writerInfo :is(#wrInfo,#wrInfo_detail),body.sub #select_option .folder_open{border-radius:inherit}
+        body.sub #select_option .folder_open{border-bottom-left-radius:0;border-bottom-right-radius:0}
+        body.sub #goodsName,body.sub #writerInfo #wrInfo_detail{border-bottom:0}
+        body.sub #goodsDetail{border-radius:14px}
+      `;
+    }catch{ console.warn('아트머그 테마를 불러오지 못했습니다.'); }
+  }
+  if(mobilePage){
+    // 모바일 외부 화면은 iframe 로딩 여부와 무관하게 공개 테마를 읽습니다.
+    // 이후 들어온 실시간 변경(OFF/초기화 포함)을 느린 응답이 덮어쓰지 않도록 합니다.
+    let request=0;
+    async function readMobileTheme(){
+      const turn=++request, before=themeVersion;
+      try{
+        const response=await fetch('https://syan-1a87f-default-rtdb.firebaseio.com/theme.json',{
+          cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'
+        });
+        if(!response.ok)return;
+        const value=await response.json();
+        if(turn===request && before===themeVersion)await receiveTheme(value);
+      }catch{ /* The iframe can still supply the live theme. */ }
+    }
+    readMobileTheme();
+    window.addEventListener('pageshow',event=>{if(event.persisted)readMobileTheme()});
+    window.addEventListener('online',readMobileTheme);
+  }
   // 자식 페이지가 아직 로드되지 않았어도 PC→모바일 이동의 표식을 이어갑니다.
   let boardEntry=false;
   try{const u=new URL(location.href),uid=u.searchParams.get('uid');if(uid&&/(^|\.)artmug\.kr$/.test(u.hostname)){const key='artmug-board:'+uid,old=JSON.parse(sessionStorage.getItem(key)||'null');sessionStorage.removeItem(key);if(u.searchParams.get('no_vcnt')==='1'){sessionStorage.setItem(key,JSON.stringify({at:Date.now()}));boardEntry=true;}else if(old&&Date.now()-old.at<=15000){sessionStorage.setItem(key,JSON.stringify(old));boardEntry=true;}}}catch{boardEntry=new URL(location.href).searchParams.get('no_vcnt')==='1';}
@@ -128,6 +220,10 @@
   }
   window.addEventListener('message',event=>{
     if(event.source !== frame.contentWindow || event.origin !== origin || event.data?.channel !== channel) return;
+    if(themeTarget && event.data.type==='commission-theme') {
+      receiveTheme(event.data.theme);
+      return;
+    }
     if(event.data.type === 'request-prices') sendPrices();
     if(event.data.type === 'ready') schedule();
     if (fullHeight && event.data.type === 'content-height') {
