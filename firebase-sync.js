@@ -41,8 +41,9 @@ function subscribeTheme(db, ref, onValue) {
   let parentOrigin, route, latest, last, revision=0, stopped=false;
   try { parentOrigin=new URL(document.referrer).origin; } catch {}
   const canPost=parent!==window && ['https://artmug.kr','https://www.artmug.kr','https://m.artmug.kr'].includes(parentOrigin);
+  if(!canPost)return ()=>{};
   function send(){
-    if(canPost && last!==undefined)parent.postMessage({channel:'artmug-embed-v1',type:'commission-theme',theme:last},parentOrigin);
+    if(last!==undefined)parent.postMessage({channel:'artmug-embed-v1',type:'commission-theme',theme:last},parentOrigin);
   }
   // The outer script can attach after the first database response.
   function handshake(event){
@@ -56,18 +57,16 @@ function subscribeTheme(db, ref, onValue) {
       if(latest!==undefined)render(latest);
     }
   }
-  if(canPost){
-    window.addEventListener('message',handshake);
-    parent.postMessage({channel:'artmug-embed-v1',type:'ready'},parentOrigin);
-  }
+  window.addEventListener('message',handshake);
+  parent.postMessage({channel:'artmug-embed-v1',type:'ready'},parentOrigin);
   async function render(value){
     const turn=++revision;
     try {
       latest=value;
-      const {applyTheme,themeForDevice}=await import('./theme-engine.js?v=2');
+      const {validatedArtmugTheme,themeForDevice}=await import('./theme-engine.js?v=outer1');
       if(stopped || turn!==revision)return;
       const selected=themeForDevice(value,route);
-      last=applyTheme(selected,'main')?selected:null;
+      last=validatedArtmugTheme(selected);
       send();
     } catch { console.warn('테마 모듈을 불러오지 못했습니다.'); }
   }

@@ -26,7 +26,7 @@
   async function receiveTheme(value){
     const version=++themeVersion;
     try {
-      const {applyTheme,themeForDevice}=await import(new URL('theme-engine.js?v=2',siteBase).href);
+      const {applyTheme,themeForDevice}=await import(new URL('theme-engine.js?v=outer1',siteBase).href);
       value=themeForDevice(value,location);
       if(version!==themeVersion || (!mobilePage && !frame.isConnected) || !applyTheme(value,'artmug')) return;
       // The native logo has an orange matte. Keep the original image, alt text and link.
